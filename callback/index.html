@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TMPR Health - OAuth Callback</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #1a202c;
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+        .subtitle {
+            color: #718096;
+            margin-bottom: 24px;
+        }
+        .code-box {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            position: relative;
+        }
+        .code-label {
+            font-size: 12px;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+        .code-value {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            color: #2d3748;
+            word-break: break-all;
+            user-select: all;
+            cursor: pointer;
+        }
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 16px;
+        }
+        .copy-btn:hover {
+            background: #5a67d8;
+        }
+        .copy-btn.copied {
+            background: #48bb78;
+        }
+        .instructions {
+            background: #ebf8ff;
+            border-left: 4px solid #4299e1;
+            padding: 16px;
+            margin-top: 24px;
+            text-align: left;
+            border-radius: 0 8px 8px 0;
+        }
+        .instructions h3 {
+            color: #2b6cb0;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .instructions ol {
+            color: #4a5568;
+            font-size: 14px;
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin-bottom: 4px;
+        }
+        .error {
+            background: #fff5f5;
+            border-left: 4px solid #fc8181;
+            padding: 16px;
+            margin-top: 24px;
+            text-align: left;
+            border-radius: 0 8px 8px 0;
+        }
+        .error h3 {
+            color: #c53030;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .error p {
+            color: #742a2a;
+            font-size: 14px;
+        }
+        .state-box {
+            margin-top: 16px;
+        }
+        .state-value {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 12px;
+            color: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="content">
+        <div class="icon">⏳</div>
+        <h1>Processing...</h1>
+        <p class="subtitle">Extracting authorization details...</p>
+    </div>
+
+    <script>
+        function getUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                code: params.get('code'),
+                state: params.get('state'),
+                error: params.get('error'),
+                error_description: params.get('error_description')
+            };
+        }
+
+        function copyToClipboard(text, buttonId) {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById(buttonId);
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        function renderSuccess(code, state) {
+            document.getElementById('content').innerHTML = `
+                <div class="icon">✅</div>
+                <h1>Authorization Successful!</h1>
+                <p class="subtitle">Copy the code below and paste it in your terminal</p>
+
+                <div class="code-box">
+                    <div class="code-label">Authorization Code</div>
+                    <div class="code-value" onclick="copyToClipboard('${code}', 'copyBtn')">${code}</div>
+                    <button class="copy-btn" id="copyBtn" onclick="copyToClipboard('${code}', 'copyBtn')">
+                        📋 Copy Code
+                    </button>
+                </div>
+
+                ${state ? `
+                <div class="code-box state-box">
+                    <div class="code-label">State (for verification)</div>
+                    <div class="state-value">${state}</div>
+                </div>
+                ` : ''}
+
+                <div class="instructions">
+                    <h3>Next Steps:</h3>
+                    <ol>
+                        <li>Copy the authorization code above</li>
+                        <li>Return to your terminal</li>
+                        <li>Paste the code when prompted</li>
+                        <li>Press Enter to complete authentication</li>
+                    </ol>
+                </div>
+            `;
+        }
+
+        function renderError(error, description) {
+            document.getElementById('content').innerHTML = `
+                <div class="icon">❌</div>
+                <h1>Authorization Failed</h1>
+                <p class="subtitle">${error || 'Unknown error occurred'}</p>
+
+                <div class="error">
+                    <h3>Error Details:</h3>
+                    <p>${description || 'The authorization request was denied or failed.'}</p>
+                </div>
+
+                <div class="instructions">
+                    <h3>What to do:</h3>
+                    <ol>
+                        <li>Return to your terminal</li>
+                        <li>Press Ctrl+C to cancel</li>
+                        <li>Try running the authentication again</li>
+                    </ol>
+                </div>
+            `;
+        }
+
+        // Main execution
+        const params = getUrlParams();
+
+        if (params.error) {
+            renderError(params.error, params.error_description);
+        } else if (params.code) {
+            renderSuccess(params.code, params.state);
+        } else {
+            renderError('No Code', 'No authorization code was received. The callback URL may be incorrect.');
+        }
+    </script>
+</body>
+</html>
